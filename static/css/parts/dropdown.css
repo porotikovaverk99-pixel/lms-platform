@@ -1,0 +1,41 @@
+.bar-chart li {
+  margin: 0;
+  padding: 0;
+  font-size: 18px;
+  font-weight: 20px;
+  overflow: auto;
+}
+
+.bar-chart .percentage {
+  width: 30%;
+  float: right;
+  font-size: 13px;
+  text-align: right;
+  color: #000000;
+}
+
+.bar-chart .bar-track {
+  clear: both;
+  display: block;
+  background: #DEDEDE;
+  height: 20px;
+  overflow: visible;
+  margin-bottom: 20px;
+  margin-top: 5px;
+}
+
+.bar-chart:hover .percentage{
+    color: #C0BFBF;
+}
+
+.bar-chart .bar {
+  display: block;
+  height: 20px;
+}
+
+
+
+
+
+
+
