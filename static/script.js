@@ -1,754 +1,736 @@
-Chart.defaults.global.legend.labels.usePointStyle = true;
+color_grey = "#D2D0D0";
+color_purple = "#C4BFEF";
+color_green = "#0b9c5f";
+color_light_green = "#f7faf8";
+color_red = "#ed184a";
+color_light_red = "#faf0f0"
 
-var startColor = "#FFFFFF";
-var endColor = "#786CDE";
-var startColor_2 = "#EFEEFF";
-var endColor_2 = "#C3BCFD";
-var fontcolor = "#000000";
-var linecolor = "#DEDEDE";
-var prev_value = 0;
-var prev_color = startColor_2;
+var cur_test = null;
+var cur_test_id = null;
+var cur_btn_id = null;
+var btn_test = null;
+let answers = [];
+var dict;
+var total_ans = 0;
+var count_ans = 0;
+let tests = [];
+let head_val = []
+let test_graph = [];
+var max_graph = 5;
+var progress = 0;
+var login = '';
+var grade = '';
 
-var options_pie = {
-        legend: {
-            display: true,
-            position: 'bottom',
-            shape: "circle",
-            align: 'center',
-            labels: {
-                fontColor: fontcolor
-            }
-        },
-        title: {
-            display: false,
-            text: 'Bar Chart'
-        },
-    }
-var options_doughnut =  {
-        legend: {
-            display: true,
-            position: 'bottom',
-            shape: "circle",
-            align: 'center',
-            labels: {
-                fontColor: fontcolor
-            },
-        },
-        title: {
-            display: false,
-            text: 'Bar Chart'
-        },
-        fontColor: fontcolor,
-    }
-var options_bar = {
-    legend: {
-        display: false
-    },
-    indexAxis: 'x',
-    title: {
-        display: false,
-        text: 'Bar Chart'
-    },
-    scales: {
-        yAxes: [{
-            ticks: {
-                suggestedMax: 100,
-                suggestedMin: 0,
-                beginAtZero: true,
+let progress_bar = new ProgressBar("p10", 'bar', [''], [progress]);
+progress_bar.draw();
 
-                maxSteps: 10,
-                fontColor: fontcolor,
-                format: {
-                    style: 'percent'
+
+
+
+$.ajax({
+                url: '/tests',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ 'value': 1 }),
+                success: function(response) {
+                    tests = response.result;
+                    var element = document.getElementById("nav");
+
+                    const button = document.createElement('button');
+                    button.setAttribute('type', 'button');
+                    button.setAttribute('id', 'testid' + 'profil');
+                    button.classList.add('open-test-modal-btn');
+                    button.textContent = "Профиль";
+                    button.addEventListener('click', openModal);
+                    element.append(button);
+                    const line = document.createElement('hr');
+                    line.setAttribute('class', 'line');
+                    element.append(line);
+
+                    const button1 = document.createElement('button');
+                    button1.setAttribute('type', 'button');
+                    button1.setAttribute('id', 'testid' + 'instructions');
+                    button1.classList.add('open-test-modal-btn');
+                    button1.textContent = "Инструкции";
+                    button1.addEventListener('click', openModal);
+                    element.append(button1);
+
+                    for (i = 0; i < tests.length; i++) {
+                        const button = document.createElement('button');
+                        button.setAttribute('type', 'button');
+                        button.setAttribute('id', 'testid' + tests[i][1]);
+                        button.classList.add('open-test-modal-btn');
+                        button.textContent = "Тест " + (i + 1);
+                        button.addEventListener('click', openModal);
+                        element.append(button);
+
+
+                    }
+
+
+                },
+                error: function(error) {
+                    console.log(error);
+
                 }
-            },
-            gridLines: {
-                color: linecolor,
-                zeroLineColor: linecolor,
-            },
-        }],
-        xAxes: [{
-            gridLines: {
-                color: linecolor,
-                zeroLineColor: linecolor,
-                display: false,
-            },
-            ticks: {
-                        fontColor: fontcolor,
-                        format: {
-                    style: 'percent'
+            });
+
+
+function get_questions() {
+
+    $.ajax({
+                url: '/questions',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ 'value': 1 }),
+                success: function(response) {
+                    return response.result;
+                },
+                error: function(error) {
+                    return [];
                 }
-                    }
-      }],
-    },
+            });
+
 }
-var options_horizontalBar = {
-        legend: {
-            display: false,
-            labels: {
-                fontColor: fontcolor
-            }
-        },
-        title: {
-            display: false,
-        },
-        scales: {
-            xAxes: [{
-                ticks: {
-                    beginAtZero: true,
-                    fontColor: fontcolor,
-                },
-                gridLines: {
-                    color: linecolor,
-                    zeroLineColor: linecolor,
-                },
-            }],
-            yAxes: [{
-                gridLines: {
-                    color: linecolor,
-                    zeroLineColor: linecolor,
-                    display: false,
-                },
-                ticks: {
-                        beginAtZero: true,
-                        fontColor: fontcolor,
-                    }
-            }],
-        },
+
+const openBtn = document.querySelectorAll(".open-test-modal-btn");
+const modalOpenTest = document.querySelector(".modal-open-test");
+const modalCheckTest = document.querySelector(".modal-check-test");
+const closeBtn = document.querySelectorAll(".close-modal-btn");
+const openTestBtn = document.querySelectorAll(".open-test-btn");
+
+function addQuestion(name_q, id_q, multiple, answers, element, n) {
+
+    total_ans = total_ans + 1;
+    var type = "radio"
+    if (multiple) {
+        type = "checkbox";
     }
-var options_line = {
-        legend: {
-            display: true,
-            position: 'bottom',
-            labels: {
-                fontColor: fontcolor
+
+    var class_label = "label_answer radio";
+    if (multiple) {
+        class_label = "label_answer checkbox";
+    }
+
+    var Card = $('<div/>', {class: "card"});
+    var Question = $('<li/>', {style: "display: inline-flex; width: 690px;" });
+    var Question_name = $('<h4/>', { text: n + ". " + name_q, id: "questionid" + id_q});
+    var Score = $('<span/>', { class: "score", text: "1/1", id: "scoreid" + id_q, style: "margin-right: 0px; margin-left: auto; visibility: hidden; color: " + color_green});
+    Question_name.appendTo(Question);
+    Score.appendTo(Question);
+    Question.appendTo(Card);
+
+    var Choices = $('<ul/>', { class: 'choices' });
+
+    for (i = 0; i < answers.length; i++) {
+
+        var Choice = $('<li/>', {});
+        var Label = $('<label/>', {class: class_label,});
+        var Span = $('<span/>', {class: "span", text: answers[i][0]});
+        var Input = $('<input/>', {class: "input", type: type, value: "B", name: name_q, id: "answerid" + answers[i][1], click: changeBarChart});
+
+        Input.appendTo(Label);
+        Span.appendTo(Label);
+        Label.appendTo(Choice);
+        Choice.appendTo(Choices);
+
+    }
+
+    Choices.appendTo(Card);
+    Card.appendTo(element);
+
+}
+
+function changeBarChart() {
+    inputs = document.querySelectorAll(".input");
+    labels = document.querySelectorAll(".label_answer");
+    spans = document.querySelectorAll(".span");
+
+    let arr_q = [];
+
+    for (i = 0; i < inputs.length; i++) {
+        var flag = 1;
+        for (j = 0; j < arr_q.length; j++) {
+            if (arr_q[j][0] == answers[i][2]) {
+            flag = 0;
+            break;
             }
-        },
-        indexAxis: 'x',
-        title: {
-            display: false,
-            text: 'Bar Chart'
-        },
-        fontColor: fontcolor,
-    gridLines: {
-            color: linecolor
-    },
-        scales: {
-            yAxes: [{
-                ticks: {
-                    beginAtZero: true,
-                    fontColor: fontcolor
-                },
-                gridLines: {
-                    color: linecolor,
-                    zeroLineColor: linecolor,
+        }
+        if (flag == 1) {
+            arr_q.push([answers[i][2], 0]);
+          }
+    }
+    for (i = 0; i < inputs.length; i++) {
+        id_q = answers[i][2];
+        if (inputs[i].checked) {
+            for (j = 0; j < arr_q.length; j++) {
+                if (arr_q[j][0] == id_q) {
+                    arr_q[j][1] = 1;
+                    break;
                 }
-            }],
-            xAxes: [{
-                gridLines: {
-                    color: linecolor,
-                    zeroLineColor: linecolor,
+            }
+        }
+    }
+    total = arr_q.length;
+
+    count = 0;
+    for (i = 0; i < arr_q.length; i++) {
+        count = count + arr_q[i][1];
+    }
+    total_ans = total;
+    count_ans = count;
+
+    progress_bar.update([((count / total) * 100).toFixed(0)]);
+    element = document.getElementById("percent");
+
+    element.innerHTML = ((count / total) * 100).toFixed(0) + "%";
+}
+
+function openModal() {
+    const element = document.getElementById("btn_start");
+    const element_res = document.getElementById("btn_res");
+
+    if (cur_test == this) {
+        return;
+            alert(1);
+    }
+
+    if (cur_test == null || element.style.display == "block" || element_res.style.display == "block" || cur_btn_id == 'profil' || cur_btn_id == 'instructions') {
+        btn_test = this;
+
+        openTest();
+
+        return;
+
+    }
+
+    btn_test = this;
+	modalOpenTest.classList.remove("hide");
+}
+
+function openModalCheckTest() {
+    element = document.getElementById("noanswer");
+    element.innerHTML = total_ans - count_ans;
+
+	modalCheckTest.classList.remove("hide");
+
+}
+
+function openProfil() {
+    $.ajax({
+                url: '/results',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ 'value': 1 }),
+                success: function(response) {
+                    results = response.result['results'];
+                    login = response.result['login'];
+                    grade = response.result['grade'];
+                    var element_login = document.getElementById("login");
+                    element_login.innerHTML = login;
+                    var element_grade = document.getElementById("grade");
+                    element_grade.innerHTML = grade;
+                    var element1 = document.getElementById("test_scores");
+                    element1.innerHTML = "";
+                    for (i = 0; i < tests.length; i++) {
+
+
+                        const button1 = document.createElement('button');
+                        var Card = $('<div/>', {class: "card"});
+                        button1.setAttribute('type', 'button');
+                        button1.textContent = "Тест " + (i + 1) + ": " + tests[i][0];
+                        button1.classList.add('open-test-modal-btn');
+                        Card.appendTo(element1);
+
+                        const Arrow = document.createElement('div');
+                        Arrow.setAttribute("style", "margin-right: 0px; margin-left: auto");
+                        Arrow.setAttribute("id", 'testscoreid' + tests[i][1]);
+                        Arrow.classList.add('arrow-4');
+                        Arrow.addEventListener('click', change_top);
+                        const Common_div = document.createElement('div');
+                        Common_div.setAttribute("style", "display: inline-flex; width: 690px;");
+                        const Arrow_left = document.createElement('span');
+                        Arrow_left.classList.add('arrow-4-left');
+                        const Arrow_right = document.createElement('span');
+                        Arrow_right.classList.add('arrow-4-right');
+                        Arrow.append(Arrow_left);
+                        Arrow.append(Arrow_right);
+                        Common_div.append(button1);
+                        Common_div.append(Arrow);
+
+                        const Arrow2 = document.createElement('div');
+                        Arrow2.setAttribute("style", "margin-right: 0px; margin-left: auto");
+                        Arrow2.setAttribute("id", 'testarrrid' + tests[i][1]);
+                        Arrow2.classList.add('arrow-2');
+                        Arrow2.setAttribute("style", "margin-top: 15px; margin-left: 50px; ");
+                        Arrow2.addEventListener('click', change_right);
+                        const Common_div2 = document.createElement('div');
+                        Common_div2.setAttribute("style", "display: none");
+                        Common_div2.classList.add('common');
+                        const Arrow_top = document.createElement('span');
+                        Arrow_top.classList.add('arrow-2-top');
+                        const Arrow_bottom = document.createElement('span');
+                        Arrow_bottom.classList.add('arrow-2-bottom');
+                        Arrow2.append(Arrow_top);
+                        Arrow2.append(Arrow_bottom);
+
+                        const Arrow3 = document.createElement('div');
+                        Arrow3.setAttribute("style", "margin-right: 0px; margin-left: auto");
+                        Arrow3.setAttribute("id", 'testarrlid' + tests[i][1]);
+                        Arrow3.classList.add('arrow-3');
+                        Arrow3.setAttribute("style", "margin-top: 17px; margin-left: 200px; margin-right: -40px");
+                        Arrow3.addEventListener('click', change_left);
+                        const Arrow_top2 = document.createElement('span');
+                        Arrow_top2.classList.add('arrow-3-top');
+                        const Arrow_bottom2 = document.createElement('span');
+                        Arrow_bottom2.classList.add('arrow-3-bottom');
+                        Arrow3.append(Arrow_top2);
+                        Arrow3.append(Arrow_bottom2);
+
+
+                        Card.append(Common_div);
+                        const Div = document.createElement('div');
+                        Div.setAttribute("style", "display: none; flex-direction: row; margin: 7px");
+                        const Progress = document.createElement('canvas');
+                        Div.append(Progress);
+                        const Text = document.createElement('span');
+                        Text.textContent = "Результаты теста, %";
+                        Text.setAttribute("style", "display: block; margin-top: 8px; margin-left: 40px; text-align: center; color: #909090; font-size: 15px");
+
+                        Div.setAttribute("id", "Divbar" + tests[i][1]);
+                        Progress.setAttribute("id", "progressbar" + tests[i][1]);
+                        Common_div2.append(Arrow3);
+                        Common_div2.append(Text);
+                        Common_div2.append(Arrow2);
+
+                        Card.append(Div);
+                        Card.append(Common_div2);
+
+                    }
+                    for (var j = 0; j < tests.length; j++) {
+                        let headers = [];
+                        let values = [];
+                        var number = 1;
+                        max_number = max_graph;
+                        for (var k = 0; k < results.length; k++) {
+                            if (results[k][0] == tests[j][1]) {
+                                headers.push("№" + number + " (" + (results[k][2] / results[k][3] * 100).toFixed(2) + "%)");
+                                values.push((results[k][2] / results[k][3] * 100).toFixed(0));
+                                number = number + 1;
+                            }
+                        }
+                        var dict = {'id': tests[j][1], 'headers': headers, 'values': values};
+                        head_val.push(dict);
+                        let headers2 = [];
+                        let values2 = [];
+                        var start_index = values.length - max_number;
+                        if (start_index < 0) {
+                            start_index = 0;
+                        }
+                        test_graph.push([tests[j][1], start_index]);
+                        if (start_index == 0) {
+                            element = document.getElementById('testarrlid' + tests[j][1]);
+                            childs = element.childNodes;
+                            for (var k = 0; k < childs.length; k++) {
+                                childs[k].style.background = color_grey;
+                            }
+                        }
+                        if (start_index + max_graph >= values.length) {
+                            element = document.getElementById('testarrrid' + tests[j][1]);
+                            childs = element.childNodes;
+                            for (var k = 0; k < childs.length; k++) {
+                                childs[k].style.background = color_grey;
+                            }
+                        }
+                        for (var k = start_index; k < values.length; k++) {
+                            headers2.push(headers[k]);
+                            values2.push(values[k]);
+                        }
+                        var progress_bar2 = new Diagram("progressbar" + tests[j][1], 'bar', headers2, values2);
+                        progress_bar2.draw();
+                    }
+
+
                 },
-                ticks: {
-                        beginAtZero: true,
-                        fontColor: fontcolor,
-                    }
-            }],
-        }
-    }
-var options_bubble = {
-        legend: {
-            display: true,
-            position: 'bottom',
-            labels: {
-                fontColor: fontcolor
-            }
-        },
-        aspectRatio: 2.5,
-        plugins: {
-            title: {
-                display: false,
-                font: {size: 16, weight: 'bold'},
-            },
-        },
-        title: {
-            display:false
-        },
-       scales: {
-        yAxes: [{
-            gridLines: {
-                color: linecolor,
-                zeroLineColor: linecolor,
-            },
-            ticks: {
-                        fontColor: fontcolor,
-                    }
-        }],
-        xAxes: [{
-            gridLines: {
-                color: linecolor,
-                zeroLineColor: linecolor,
-            },
-            ticks: {
-                        fontColor: fontcolor,
+                error: function(error) {
+                    console.log(error);
 
-                    }
-      }],
-    },
-    }
-
-function hex(c) {
-  var s = "0123456789abcdef";
-  var i = parseInt(c);
-
-  if (i == 0 || isNaN(c))
-    return "00";
-
-  i = Math.round(Math.min(Math.max(0, i), 255));
-  return s.charAt((i - i % 16) / 16) + s.charAt(i % 16);
-}
-function convertToHex(rgb) {
-  return hex(rgb[0]) + hex(rgb[1]) + hex(rgb[2]);
-}
-function trim(s) {
-  return (s.charAt(0) == '#') ? s.substring(1, 7) : s
-}
-function convertToRGB(hex) {
-  var color = [];
-  color[0] = parseInt((trim(hex)).substring(0, 2), 16);
-  color[1] = parseInt((trim(hex)).substring(2, 4), 16);
-  color[2] = parseInt((trim(hex)).substring(4, 6), 16);
-  return color;
-}
-function generateColor(colorStart, colorEnd, colorCount) {
-  var start = convertToRGB(colorStart);
-  var end = convertToRGB(colorEnd);
-  var len = colorCount;
-  var alpha = 0.0;
-  var saida = [];
-  saida.push(colorEnd);
-  for (i = 0; i < len - 2; i++) {
-    var c = [];
-    alpha += (1.0 / len);
-    c[0] = start[0] * alpha + (1 - alpha) * end[0];
-    c[1] = start[1] * alpha + (1 - alpha) * end[1];
-    c[2] = start[2] * alpha + (1 - alpha) * end[2];
-    saida.push('#' + convertToHex(c).toString());
-  }
-  saida.push(colorStart);
-  return saida;
-}
-var colors100 = generateColor(endColor, startColor, 101);
-var colors100_2 = generateColor(endColor_2, startColor_2, 101);
-
-var options_array = [{id:'pie',options: options_pie},{id:'doughnut',options: options_doughnut},
-{id:'bar',options: options_bar}, {id:'horizontalBar',options: options_horizontalBar}, {id:'line',options: options_line},
-    {id:'bubble',options: options_bubble}];
-
-class Diagram {
-    id
-    type
-    headers
-    values
-    values_x
-    chart
-
-    constructor(id, type, headers, values, values_x = []) {
-        this.id = id;
-        this.type = type;
-        this.headers = headers;
-        this.values = values;
-        this.values_x = values_x;
-    }
-
-    getId() {
-        return this.id;
-    }
-
-    getType() {
-        return this.type;
-    }
-
-    getHeaders() {
-        return this.headers;
-    }
-
-    getValues() {
-        return this.values;
-    }
-
-    getValues_x() {
-        return this.values_x;
-    }
-
-    create_datasets(type) {
-        var backgroundColors = generateColor(endColor, startColor, this.headers.length);
-        var fill = false;
-        if (this.type == 'area') {
-            fill = true;
-        }
-        var datasets = [];
-        var labels = this.headers;
-        let colors1 = [];
-        for (var j = 0; j < this.values.length; j++) {
-            colors1.push(colors100[this.values[j]]);
-        }
-        if (type == 'pie' || type == 'doughnut' || type == 'bar' || type == 'horizontalBar') {
-         datasets = [{
-            label: {
-                display: true
-            },
-            data: this.values,
-            backgroundColor: colors1,
-            borderWidth: 0,
-            borderColor: colors1
-        }];
-    }
-        else if (type == 'line') {
-        var radius = 3;
-        if (fill == true) {
-            radius = 0;
-        }
-        for (let i = 0; i < this.values.length; i++) {
-
-            datasets.push({
-            label: this.headers[i],
-            backgroundColor: backgroundColors[i],
-            data: this.values[i],
-            pointBackgroundColor: backgroundColors[i],
-            borderColor: backgroundColors[i],
-            fill: fill,
-            borderWidth: 0,
-            pointRadius: radius
-
-        });
-        }
-    }
-        else if (type == 'bubble') {
-        for (let i = 0; i < this.values.length; i++) {
-            var data = [];
-            for (let j = 0; j < this.values[i].length; j++) {
-                data.push({x:this.values[i][j][0], y:this.values[i][j][1], r:this.values[i][j][2]});
-            }
-            datasets.push({
-            label: this.headers[i],
-            backgroundColor: backgroundColors[i],
-            data: data,
-            borderColor: backgroundColors[i],
-            borderWidth: 0
-        });
-        }
-        }
-        return datasets;
-    }
-    draw() {
-
-        var element = document.getElementById(this.id);
-        var type = this.type;
-        if (this.type == 'area') {
-            type = 'line';
-        }
-        var labels = this.headers;
-        if (type == 'line') {
-            labels = this.values_x;
-        }
-        var datasets = this.create_datasets(type);
-        var result_options = options_array.find(obj => obj.id === type);
-        var options = result_options.options;
-        this.chart = new Chart(element, {
-        'type': type,
-        'data': {
-            labels: labels,
-            datasets: datasets
-        },
-        options: options
-        });
-    }
-    update(values, values_x) {
-        this.values = values;
-        this.values_x = values_x;
-        var element = document.getElementById(this.id);
-        var type = this.type;
-        var fill = false;
-        if (this.type == 'area') {
-            var type = 'line';
-            fill = true;
-        }
-        var datasets = this.create_datasets(type);
-        this.chart.data.datasets = datasets;
-        this.chart.update();
-    }
-
-    add(header, value) {
-        this.headers.push(header);
-        this.values.push(value);
-        this.chart.destroy();
-        this.draw();
-    }
-
-    pop(index) {
-        this.headers.splice(index - 1, 1);
-        this.values.splice(index - 1, 1);
-        this.chart.destroy();
-        this.draw();
-    }
-
-    remove() {
-        var element = document.getElementById(this.id);
-        element.remove();
-    }
-}
-
-class ProgressBar {
-    id
-    type
-    headers
-    values
-
-    constructor(id, type, headers, values) {
-        this.id = id;
-        this.type = type;
-        this.headers = headers;
-        this.values = values;
-    }
-
-    getId() {
-        return this.id;
-    }
-
-    getType() {
-        return this.type;
-    }
-
-    getHeaders() {
-        return this.headers;
-    }
-
-    getValues() {
-        return this.values;
-    }
-
-    draw() {
-        var element = document.getElementById(this.id);
-        var chartContainer = element;
-        var headers = this.headers;
-        var values = this.values;
-        this.headers = [];
-        this.values = [];
-        if (this.type == 'bar') {
-              var barChart = $('<ul/>', { class: 'bar-chart' });
-              barChart.appendTo(chartContainer);
-              for (var i = 0; i < headers.length; i++){
-                  this.add(headers[i], values[i])
-              }
-           }
-        else if (this.type == 'pie') {
-
-            for (var i = 0; i < headers.length; i++) {
-                    this.add(headers[i], values[i]);
-
-            }
-
-        }
-
-    }
-
-    update(values) {
-        this.values = values;
-        var element = document.getElementById(this.id);
-        element.innerHTML = '';
-        this.draw();
-    }
-
-    remove() {
-        var element = document.getElementById(this.id);
-        element.remove();
-    }
-
-    add(header, value) {
-        this.headers.push(header);
-        this.values.push(value);
-        var element = document.getElementById(this.id);
-
-        var i = this.headers.length - 1;
-
-        if (this.type == 'bar') {
-
-              var barChart = $('<ul/>', { class: 'bar-chart' });
-              barChart.appendTo(element);
-              var chartAnswer = $('<li/>', { class: 'answer-' + i,  style: "max-width:750px"}),
-              answerLabel = $('<span/>', { class: 'label', text: this.headers[i], }),
-              percentageValue = this.values[i].toString(),
-              answerPercentage = $('<span/>', { class: 'percentage', text: percentageValue.replace('.', ',') + '%',  }),
-              barTrack = $('<span/>', { class: 'bar-track',  });
-              var bar = $('<span />', { class: 'bar', id: "bar" + this.headers[i], style: 'width: ' + percentageValue + '%; background-color: ' + colors100_2[this.values[i]] + '; border-color: ' + colors100_2[this.values[i]]  }, );
-
-
-              chartAnswer.appendTo(barChart);
-              answerLabel.appendTo(chartAnswer);
-              answerPercentage.appendTo(chartAnswer);
-              barTrack.appendTo(chartAnswer);
-              bar.appendTo(barTrack);
-
-              var elem = document.getElementById("bar" + this.headers[i]);
-              if (percentageValue != 0) {
-              elem.animate([
-                    {width: prev_value + '%', backgroundColor: prev_color},
-                    {width: percentageValue + '%', backgroundColor: colors100_2[this.values[i]]}],
-                    {duration: 400});
                 }
-              prev_value = percentageValue;
-              prev_color = colors100_2[this.values[i]];
-              }
+            });
+}
 
+function openInstructions() {}
 
+function closeModal(modal) {
+	modal.classList.add("hide");
+}
 
+function checkTest() {
+
+    inputs = document.querySelectorAll(".input");
+    labels = document.querySelectorAll(".label_answer");
+    spans = document.querySelectorAll(".span");
+
+    let arr_answers = [];
+
+    for (i = 0; i < inputs.length; i++) {
+        id_a = inputs[i].id.slice(8, inputs[i].id.length);
+        arr_answers.push([id_a, inputs[i].checked]);
+    }
+
+    dict_value = {'test': cur_test_id, 'answers': arr_answers}
+    $.ajax({
+                url: '/check_answers',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({'value': dict_value }),
+                success: function(response) {
+                    answers1 = response.result['answers'];
+                    max_score = response.result['dict_score']['max_score'];
+                    score = response.result['dict_score']['score'];
+                    element = document.getElementById("res_score");
+                    element.innerHTML = 'Результат: ' + score + "/" + max_score;
+                    element.style.display = "block";
+                    var id_q = null;
+                    for (i = 0; i < inputs.length; i++) {
+        id_q = "questionid" + answers1[i][0];
+        id_s = "scoreid" + answers1[i][0];
+        element_q = document.getElementById(id_q);
+        element_s = document.getElementById(id_s);
+        element_s.style.visibility = "visible";
+        inputs[i].style.pointerEvents = "none";
+        labels[i].style.pointerEvents = "none";
+        if (inputs[i].checked && answers1[i][2] == 0) {
+            spans[i].style.color = color_red;
+            inputs[i].style.borderColor = color_red;
+            inputs[i].style.color = color_red;
+            inputs[i].style.backgroundColor = color_light_red;
+            element_s.innerHTML = "0/1";
+            element_s.style.color = color_red;
+            if (labels[i].className[13] == "c") {
+                labels[i].className = labels[i].className + " incorrect-checkbox";
+            }
+            else {
+                labels[i].className = labels[i].className + " incorrect-radio";
+            }
+        }
+        if (answers1[i][2] == 1) {
+            if (!inputs[i].checked) {
+                element_s.innerHTML = "0/1";
+                element_s.style.color = color_red;
+            }
+            spans[i].style.color = color_green;
+            inputs[i].style.borderColor = color_green;
+            inputs[i].style.backgroundColor = color_light_green;
+            if (labels[i].className[13] == "c") {
+                labels[i].className = labels[i].className + " correct-checkbox";
+            }
+            else {
+                labels[i].className = labels[i].className + " correct-radio";
+            }
+        }
+    }
+
+    btn_res = document.getElementById("btn_res");
+    btn_res.style.display = "block";
+    btn_end = document.getElementById("btn_end");
+    btn_end.style.display = "none";
+                },
+
+                error: function(error) {
+                    return [];
+                }
+            });
+
+}
+
+function openTest() {
+    cur_test = btn_test;
+    btn_btn_id = cur_test.id;
+    btn_id = btn_btn_id.slice(6, btn_btn_id.length)
+    cur_btn_id = btn_id;
+    cur_test_id = Number(btn_id);
+    const openBtn = document.querySelectorAll(".open-test-modal-btn");
+    for (i = 0; i < openBtn.length; i++) {
+        openBtn[i].style.color = "black";
+    }
+    cur_test.style.color = "#4439BD";
+    btn_test.style.color = "#4439BD";
+    var element = document.getElementById("test1");
+    element.innerHTML = '';
+
+    btn_start = document.getElementById("btn_start");
+    btn_start.style.display = "block";
+    btn_res = document.getElementById("btn_res");
+    btn_res.style.display = "none";
+    btn_end = document.getElementById("btn_end");
+    btn_end.style.display = "none";
+    var header = document.getElementById("header");
+    header.style.display = "block";
+    for (var j = 0; j < tests.length; j++) {
+        if (tests[j][1] == Number(cur_test_id)) {
+            header.innerHTML = cur_test.innerHTML + ": " + tests[j][0];
+            break;
+        }
+    }
+    per = document.getElementById("percent");
+    per.style.display = "none";
+    bar = document.getElementById("p10");
+    bar.style.display = "none";
+    total_ans = 0;
+    count_ans = 0;
+    element = document.getElementById("res_score");
+    element.style.display = "none";
+    element = document.getElementById("user-icon");
+    element.style.display = 'none';
+    element = document.getElementById("name");
+    element.style.display = 'none';
+    var element = document.getElementById("test_scores");
+    element.style.display = 'none';
+    element = document.getElementById("instructions-div");
+    element.style.display = 'none';
+    if (btn_id == 'profil') {
+        openProfil();
+        btn_start = document.getElementById("btn_start");
+        btn_start.style.display = "none";
+        var header = document.getElementById("header");
+        header.style.display = "none";
+        element = document.getElementById("user-icon");
+        element.style.display = 'block';
+        element = document.getElementById("name");
+        element.style.display = 'block';
+        var element = document.getElementById("test_scores");
+        element.style.display = 'block';
+    }
+    if (btn_id == 'instructions') {
+        openInstructions();
+        btn_start = document.getElementById("btn_start");
+        btn_start.style.display = "none";
+        var header = document.getElementById("header");
+        header.style.display = "none";
+        element = document.getElementById("instructions-div");
+        element.style.display = 'block';
+    }
+}
+
+function restartTest() {
+    var element = document.getElementById("test1");
+    element.innerHTML = '';
+    generate_questions(dict);
+    btn_res = document.getElementById("btn_res");
+    btn_res.style.display = "none";
+    btn_end = document.getElementById("btn_end");
+    btn_end.style.display = "block";
+    per = document.getElementById("percent");
+    per.innerHTML = 0 + "%";
+    progress_bar.update([0]);
+    element = document.getElementById("res_score");
+    element.style.display = "none";
+}
+
+function startTest() {
+
+    $.ajax({
+                url: '/questions',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ 'value': cur_test_id }),
+                success: function(response) {
+                    dict = response.result;
+                    generate_questions(dict);
+                },
+
+                error: function(error) {
+                    return [];
+                }
+            });
+
+    btn_start = document.getElementById("btn_start");
+    btn_start.style.display = "none";
+    btn_end = document.getElementById("btn_end");
+    btn_end.style.display = "block";
+    per = document.getElementById("percent");
+    per.style.display = "block";
+    bar = document.getElementById("p10");
+    bar.style.display = "block";
+    var elem = document.getElementById('p10');
+    elem.remove();
+    var main_div = document.getElementById('main_div');
+const progressDiv1 = document.createElement('div');
+progressDiv1.setAttribute('id', 'p10');
+progressDiv1.setAttribute("style", "display: block; margin-top: 2px; margin-bottom: 0");
+main_div.append(progressDiv1);
+    let progress_bar = new ProgressBar("p10", 'bar', [''], [0]);
+    progress_bar.draw();
+    element = document.getElementById("percent");
+    element.innerHTML = 0 + "%";
+}
+
+function generate_questions(dict) {
+    var questions = dict['questions'];
+    answers = dict['answers'];
+    var element = document.getElementById("test1");
+    var j = 0;
+    for (k = 0; k < questions.length; k++) {
+
+        var name_q = questions[k][0];
+        var id_q = questions[k][1];
+        let l_answers = [];
+
+        while (j < answers.length && answers[j][2] == questions[k][1]) {
+            l_answers.push([answers[j][0], answers[j][1]]);
+            j = j + 1;
+        }
+        addQuestion(name_q, id_q, questions[k][2], l_answers, element, k + 1);
+    }
+
+}
+
+modalOpenTest.addEventListener("click", (e) => closeModal(modalOpenTest));
+modalCheckTest.addEventListener("click", (e) => closeModal(modalCheckTest));
+
+for (i = 0; i < closeBtn.length; i++) {
+    closeBtn[i].addEventListener("click", closeModal);
+    openTestBtn[i].addEventListener("click", closeModal);
+    openTestBtn[i].addEventListener("click", openTest);
+}
+
+function change_top() {
+
+        if (this.className.slice(7, 8) == "") {
+
+            this.className =  "arrow-4 open";
+            var childs = this.parentNode.parentNode.childNodes;
+            for (i = 1; i < childs.length; i++) {
+                childs[i].style.display = 'flex';
+
+            }
+
+        }
         else {
-
-              var Wrapper = $('<div/>', { class: 'wrapper' });
-                var CardBox = $('<div/>', { class: 'card-box' });
-
-                var color = colors100[this.values[i]];
-                var val = this.values[i] * 360 / 100;
-
-                if (val < 180) {
-
-                    var CircleBox = $('<div/>', { class: 'circle-box', style: "background: " + color +
-                    "; background-image: linear-gradient(-90deg, transparent 50%, " + linecolor +
-                    " 50%), linear-gradient(" + (-90 + val).toString() + "deg, " + linecolor +
-                    " 50%, transparent 50%);"});
-                }
-                else {
-                    var CircleBox = $('<div/>', { class: 'circle-box', style: "background: " + linecolor +
-                    "; background-image: linear-gradient(90deg, transparent 50%, " + color +
-                    " 50%), linear-gradient(" + (-90 + val - 180).toString() + "deg, " + color +
-                    " 50%, transparent 50%);"});
-                }
-                var Bar = $('<div/>', { class: 'bar' });
-                var ProgressBox = $('<div/>', { class: 'progress-box' });
-                var TextBox = $('<div/>', { text: this.headers[i], class: 'text-box' });
-                var Span = $('<span/>', { text: (this.values[i].toString()).replace('.', ',') + '%',  });
-                Wrapper.appendTo(element);
-                CardBox.appendTo(Wrapper);
-                CircleBox.appendTo(CardBox);
-                TextBox.appendTo(CardBox);
-                Bar.appendTo(CircleBox);
-                ProgressBox.appendTo(CircleBox);
-                Span.appendTo(ProgressBox);
-
-
+            this.className =  "arrow-4";
+            var childs = this.parentNode.parentNode.childNodes;
+            for (i = 1; i < childs.length; i++) {
+                childs[i].style.display = 'none';
+            }
         }
-
-
-
-    }
-
-    pop(index) {
-        var element = document.getElementById(this.id);
-        var childs = element.childNodes;
-        if (this.type == 'pie') {
-            childs[index - 1].remove();
-        }
-        else {
-            childs[index].remove();
-        }
-    }
 
 }
 
-class RangeSlider {
-    id
-    type
-    header
-    value
-    minValue
-    maxValue
-
-    constructor(id, type, header, value, minValue, maxValue) {
-        this.id = id;
-        this.type = type;
-        this.header = header;
-        this.value = value;
-        this.minValue = minValue;
-        this.maxValue = maxValue;
-    }
-
-    getId() {
-        return this.id;
-    }
-
-    getType() {
-        return this.type;
-    }
-
-    getValue() {
-        var element = document.getElementById(this.id);
-        return element.childNodes[1].value;
-    }
-
-    getMinValue() {
-        return this.minValue;
-    }
-
-    getMaxValue() {
-        return this.maxValue;
-    }
-
-    draw() {
-    if (this.type = 'bar') {
-        var element = document.getElementById(this.id);
-        var Span = $('<span/>', { class: 'spanText', text: this.header});
-        var Input = $('<input/>', { class: 'myslider', type: "range", min: this.minValue, max: this.maxValue, value: this.value });
-        var Value = $('<span/>', { class: 'spanValue', text: this.value});
-        Span.appendTo(element);
-        Input.appendTo(element);
-        Value.appendTo(element);
+function change_right() {
+    test_id = Number(this.id.slice(10, this.id.length));
+    var start_index = 0;
+    for (var i = 0; i < test_graph.length; i++) {
+        if (test_graph[i][0] == test_id) {
+            start_index = test_graph[i][1];
         }
     }
-
-
-}
-
-const tables = document.querySelectorAll(".sortableTable");
-for (i = 0; i < tables.length; i++) {
-    const table = tables[i];
-    const th = table.querySelectorAll("th");
-    let tbody = table.querySelector("tbody");
-    let rows = [...tbody.rows];
-    th.forEach((header) => {
-    header.addEventListener("click", function () {
-    let columnIndex = header.cellIndex;
-    let sortDirection =
-      header.getAttribute("data-sort-direction") === "asc" ? "desc" : "asc";
-    header.setAttribute("data-sort-direction", sortDirection);
-    rows.sort((a, b) => {
-      let aValue = a.cells[columnIndex].textContent;
-      let bValue = b.cells[columnIndex].textContent;
-
-      if (sortDirection === "asc") {
-        return aValue > bValue ? 1 : -1;
-      } else {
-        return bValue > aValue ? 1 : -1;
-      }
-    });
-    tbody.remove();
-    tbody = document.createElement("tbody");
-    rows.forEach((row) => tbody.appendChild(row));
-    table.appendChild(tbody);
-  });
-});
-}
-
-const rangeSliders = document.querySelectorAll(".rangeSlider");
-for (i = 0; i < rangeSliders.length; i++) {
-    rangeSliders[i].oninput = function () {
-        let output = rangeSliders[i].childNodes[2];
-        output.innerHTML = rangeSliders[i].childNodes[1].value;
-    }
-}
-
-class HeatMap {
-    id
-    data
-    chart
-
-    constructor(id, data) {
-        this.id = id;
-        this.data = this.generate_data(data);
-        this.chart = anychart.heatMap(this.data);
-    }
-
-    getId() {
-        return this.id;
-    }
-
-    getData() {
-        return this.data;
-    }
-
-    generate_data(data) {
-        var arr = [];
-        for (i = 0; i < data.length; i++) {
-            arr.push({x: data[i][0], y: data[i][1], heat: data[i][2]});
+    let headers = [];
+    let values = [];
+    for (var i = 0; i < head_val.length; i++) {
+        if (head_val[i]['id'] == test_id) {
+            headers = head_val[i]['headers'];
+            values = head_val[i]['values'];
         }
-        return arr;
     }
-
-    update_data(data) {
-        var arr = [];
-        for (i = 0; i < data.length; i++) {
-            arr.push({x: this.data[i].x, y: this.data[i].y, heat: data[i]});
+    if (start_index + max_graph != values.length && values.length >= max_graph) {
+        var start_index2 = Math.min(values.length - max_graph, start_index + max_graph);
+        element = document.getElementById('testarrlid' + test_id);
+        childs = element.childNodes;
+        for (var k = 0; k < childs.length; k++) {
+            childs[k].style.background = color_purple;
         }
-        return arr;
-    }
-
-    draw() {
-
-        var id = this.id;
-        var data = this.data;
-        var chart = this.chart;
-
-        var colorScale = anychart.scales.ordinalColor();
-        var customColorScale = anychart.scales.linearColor();
-        customColorScale.colors([startColor, endColor]);
-        chart.colorScale(customColorScale);
-
-        var credits = chart.credits();
-        credits.enabled(false);
-
-        chart
-          .hovered()
-          .fill(function () {
-            return anychart.color.darken(this.sourceColor, 0.25);
-          });
-        chart
-          .selected()
-          .fill(function () {
-            return anychart.color.darken(this.sourceColor, 0.25);
-          });
-        chart.xAxis().stroke(null);
-        chart.yAxis().stroke(null);
-        chart.yAxis().labels().padding([0, 10, 0, 0]);
-        chart.xAxis().labels().padding([0, 0, 10, 0]);
-        chart.tooltip().title().useHtml(true);
-
-        chart
-          .tooltip()
-          .useHtml(true)
-          .titleFormat(function () {
-            return this.heat;
-          })
-          .format(function () {
-            return (
-              '<span style="color: #CECECE"></span>' +
-              this.x +
-              "<br/>" +
-              '<span style="color: #CECECE"></span>' +
-              this.y
-            );
-          });
-
-        chart
-          .title()
-          .enabled(true)
-          .text("")
-          .padding([0, 0, 20, 0]);
-
-        chart.container(id);
-        chart.draw();
-
-    }
-
-    remove() {
-        var element = document.getElementById(this.id);
+        if (start_index2 + max_graph == values.length) {
+            element = document.getElementById(this.id);
+            childs = element.childNodes;
+            for (var k = 0; k < childs.length; k++) {
+                childs[k].style.background = color_grey;
+            }
+        }
+        for (var j = 0; j < test_graph.length; j++) {
+            if(test_graph[j][0] == test_id) {
+                test_graph.splice(j, 1);
+                break;
+            }
+        }
+        test_graph.push([test_id, start_index2]);
+        let headers2 = [];
+        let values2 = [];
+        for (var k = start_index2; k < start_index2 + max_graph; k++) {
+             headers2.push(headers[k]);
+             values2.push(values[k]);
+        }
+        element = document.getElementById("progressbar" + test_id);
         element.remove();
+        Div = document.getElementById("Divbar" + test_id);
+        const Progress = document.createElement('canvas');
+        Div.append(Progress);
+        Progress.setAttribute("id", "progressbar" + test_id);
+        var progress_bar2 = new Diagram("progressbar" + test_id, 'bar', headers2, values2);
+        progress_bar2.draw();
     }
-
-    update(data) {
-        this.data = this.update_data(data);
-        this.chart.data(this.data);
-    }
-
 
 }
+
+function change_left() {
+    test_id = Number(this.id.slice(10, this.id.length));
+    var start_index = 0;
+
+    for (var i = 0; i < test_graph.length; i++) {
+        if (test_graph[i][0] == test_id) {
+            start_index = test_graph[i][1];
+        }
+    }
+    let headers = [];
+    let values = [];
+    for (var i = 0; i < head_val.length; i++) {
+        if (head_val[i]['id'] == test_id) {
+            headers = head_val[i]['headers'];
+            values = head_val[i]['values'];
+        }
+    }
+    if (start_index != 0) {
+        var start_index2 = Math.max(0, start_index - max_graph);
+        element = document.getElementById('testarrrid' + test_id);
+        childs = element.childNodes;
+        for (var k = 0; k < childs.length; k++) {
+            childs[k].style.background = color_purple;
+        }
+        if (start_index2 == 0) {
+            element = document.getElementById(this.id);
+            childs = element.childNodes;
+            for (var k = 0; k < childs.length; k++) {
+                childs[k].style.background = color_grey;
+            }
+        }
+        let headers2 = [];
+        let values2 = [];
+        for (var j = 0; j < test_graph.length; j++) {
+            if(test_graph[j][0] == test_id) {
+                test_graph.splice(j, 1);
+                break;
+            }
+        }
+        test_graph.push([test_id, start_index2]);
+        for (var k = start_index2; k < start_index2 + max_graph; k++) {
+             headers2.push(headers[k]);
+             values2.push(values[k]);
+        }
+        element = document.getElementById("progressbar" + test_id);
+        element.remove();
+        Div = document.getElementById("Divbar" + test_id);
+        const Progress = document.createElement('canvas');
+        Div.append(Progress);
+        Progress.setAttribute("id", "progressbar" + test_id);
+        var progress_bar2 = new Diagram("progressbar" + test_id, 'bar', headers2, values2);
+        progress_bar2.draw();
+    }
+}
+
+
+
+
+
+
+
 
