@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lms</title>
+
+    <!-- STYLES -->
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='css2/style.css') }}" />
+    <link rel='stylesheet' href='https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css'>
+    <!-- LIBS -->
+    <script
+    src="https://code.jquery.com/jquery-3.7.1.js"
+    integrity="sha256-eKhayi8LEQwp4NKxN+CfCh+3qOVUtJn3QNZ0TciWLP4="
+    crossorigin="anonymous"></script>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script defer src="static/scrlib.js"></script>
+    <script defer src="static/script.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.5.0/Chart.min.js"></script>
+    <script src=https://cdnjs.cloudflare.com/ajax/libs/mathjs/3.3.0/math.min.js></script>
+    <script src="https://cdn.anychart.com/releases/8.11.1/js/anychart-core.min.js"></script>
+    <script src="https://cdn.anychart.com/releases/8.11.1/js/anychart-heatmap.min.js"></script>
+    <script defer src="static/script.js"></script>
+
+</head>
+<body>
+
+
+    <div class="container" style="margin-top: 40px">
+
+        <div>
+            <nav class="navbar" id = "nav">
+            </nav>
+        </div>
+
+
+        <main class="main" >
+
+            <div style="display: flex">
+                <div style="display: none; margin: 0px" id="user-icon" class="wrapper1">
+                    <div class="user"></div>
+                </div>
+                <div style="font-family: Arial; font-size: 22px; display: none; margin-left: 20px; margin-top: 110px" id="name">
+                    <p style="margin-bottom: 20px" id="login"></p>
+                    <p id="grade"></p>
+                </div>
+            </div>
+
+
+            <ul style="display: none; margin-top: 0px; padding-top: 0px" id="instructions-div" class="instructions">
+                <h3 style="margin-bottom: 25px">Инструкции</h3>
+
+                <div>
+                    <p style="margin-bottom: 10px">1. Чтобы переместиться в желаемый раздел, кликните на гиперссылку в левом боковом меню.
+                    В первом разделе "Профиль" можно увидеть свои пользовательские данные, а также посмотреть статистику прохождений тестов.</p>
+                    <p style="margin-bottom: 10px">2. Чтобы посмотреть результаты по желаемому тесту, нажмите на раскрывающую стрелку справа от наименования теста,
+                    появится столбчатая диаграмма, чтобы скрыть диаграмму, нажмите на скрывающую стрелку.</p>
+                    <p style="margin-bottom: 10px">3. Чтобы выполнить тест, нажмите на гиперссылку в боковом меню, ознакомьтесь с его наименованием и нажмите на кнопку "Начать",
+                    внимательно прочитайте вопросы и выберите правильные ответы.</p>
+                    <p style="margin-bottom: 10px">4. В вопросах с радиобаттонами может быть только один правильный ответ. В вопросах с чекбоксами может быть от одного до максимально возможного количества правильных ответов.</p>
+                    <p style="margin-bottom: 10px">5. Если вы хотите завершить тест без сохранения результата, нажмите на гиперссылку другого раздела, а затем
+                    нажмите на кнопку "Да" в модальном окне.</p>
+                    <p style="margin-bottom: 10px">5. Если вы хотите завершить тест с сохранения результата, нажмите на кнопку "Завершить". Вы сможете посмотреть правильность введенных ответов: они подсветятся соответствующими цветами.
+                    Снизу появится итоговый результат.</p>
+                </div>
+             </ul>
+
+            <div style="background: #faf7ff; position: sticky; z-index:  90; top: 0px; margin-bottom: 0" id="main_div">
+                <div style="display: inline-flex; width: 750px; ">
+                    <h3 style="margin-bottom: 0px; display: none" id="header">Тест 1</h3>
+                    <h3 id="percent" style="margin-right: 0px; margin-left: auto; display: none">0%</h3>
+                </div>
+
+                <div style="display: none; margin-top: 2px; margin-bottom: 0" id = "p10"></div>
+            </div>
+
+
+
+            <ul style="display: none" class="scores" id = "test_scores"></ul>
+
+            <ul class="test" id = "test1"></ul>
+
+
+            <div id="btn-div" style="display: flex;
+flex-direction: column;
+flex-wrap: wrap;">
+            <button style="display: none; margin-top: 0" class="btn" id ="btn_start" onclick="startTest()">Начать</button>
+            <button style="display: none" class="btn" id ="btn_end" onclick="openModalCheckTest()">Завершить</button>
+                <div style="display: inline-flex; width: 720px">
+                    <button style="display: none" class="btn" id ="btn_res" onclick="restartTest()">Начать заново</button>
+                    <h3 style="display: none; margin-right: 0px; margin-left: auto" id="res_score">Результат: 1/3</h3>
+                </div>
+            </div>
+
+
+
+            <div class="modal-open-test modal-overlay hide" style="z-index:  100">
+        <div class="modal-wrapper">
+
+            <div class="modal-content">
+                Вы уверены, что хотите закрыть тест?
+            </div>
+            <div class="modal_div">
+                <button class="open-test-btn">Да</button>
+                <button class="close-modal-btn">Нет</button>
+            </div>
+
+        </div>
+    </div>
+
+            <div class="modal-check-test modal-overlay hide" style="z-index:  100">
+        <div class="modal-wrapper">
+
+            <div class="modal-content" id="modal_text">
+                Количество неотвеченных вопросов: <b style="" id="noanswer">2</b>.
+                Вы уверены, что хотите завершить тест?
+
+            </div>
+
+            <div class="modal_div">
+                <button class="check-test-btn" onclick="checkTest()" id ="btn_yes">Да</button>
+                <button class="close-modal-btn">Нет</button>
+            </div>
+
+        </div>
+    </div>
+
+
+        </main>
+
+    </div>
+
+</body>
+
+</html>
